@@ -39,7 +39,7 @@ public class Plugin : BasePlugin
 			if (assets == null) Log.LogError("Failed to load assets!");
 		}
 
-		// BundleParser.PreParseBundles();
+		BundleParser.PreParseBundles();
 		ModRegistry.Register(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION, RequirementScope.Everyone, VersionStrictness.Exact, () => BundleParser.loadedModRecords);
 	}
 	public static void LogInfo(object data) => Log.LogInfo(data);

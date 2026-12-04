@@ -139,6 +139,7 @@ public class BundleParser
 			}
 			catch (System.Exception ex)
 			{
+				Plugin.Log.LogError("Unexpected error while pre-parsing bundle:");
 				Plugin.Log.LogError(ex);
 			}
 		}
