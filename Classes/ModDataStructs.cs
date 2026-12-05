@@ -9,9 +9,8 @@ public class ModDataStructs
 	{
 		public string bundleName = "";
 		public string bundleVersion = "";
-		public List<string> landNameTranslations = [];
 		public List<string> placeNameTranslations = [];
-		public List<string> landGroups = [];
+		public List<string> placeDefs = [];
 		public List<string> customGPs = [];
 		public List<AssetPaths> circuitThumbs = [];
 		public List<AssetPaths> circuitTracks = [];
@@ -21,10 +20,9 @@ public class ModDataStructs
 	{
 		public string bundleName = "";
 		public string bundleVersion = "";
-		public List<NameTranslation> landNameTranslations = [];
 		public List<NameTranslation> placeNameTranslations = [];
 		public List<CustomGPData> customGPs = [];
-		public List<LandGroup> landGroups = [];
+		public List<PlaceDef> placeDefs = [];
 		public List<AssetPaths> circuitThumbs = [];
 		public List<AssetPaths> circuitTracks = [];
 	}
@@ -57,11 +55,12 @@ public class ModDataStructs
 		public string imageKey;
 	}
 
-	public class LandGroup
+	public class PlaceDef
 	{
-		public string land;
-		public string imageKey;
-		public string[] placeKeys;
+		public string placeKey;
+		public string trackThumb;
+		public string fieldThumb;
+		public string musicFile;
 	}
 
 	public class AssetPaths
@@ -78,20 +77,20 @@ public class ModDataStructs
 		public string English, Japanese, SimplifiedChinese, TraditionalChinese;
 	}
 
-	public static GrandprixDef ParseGP(List<LandGroup> landPlaces, CustomGPData gp, Dictionary<string, int> modTrackLandToId, Dictionary<string, int> modTrackPlaceToId)
+	public static GrandprixDef ParseGP(CustomGPData gp, Dictionary<string, int> modTrackPlaceToId)
 	{
 		List<CustomMatchData.MatchData> stages = [];
 		List<CustomMatchData.MatchData> stagesHard = [];
 
 		foreach (var item in gp.stages)
 		{
-			string landKey = GetLandByPlaceKey(landPlaces, item.placeKey);
-			stages.Add(ParseStage(item, modTrackLandToId[landKey], modTrackPlaceToId[item.placeKey]));
+			// string landKey = GetLandByPlaceKey(landPlaces, item.placeKey);
+			stages.Add(ParseStage(item, modTrackPlaceToId[item.placeKey]-13, modTrackPlaceToId[item.placeKey])); // modTrackLandToId[landKey]
 		}
 		foreach (var item in gp.stagesHard)
 		{
-			string landKey = GetLandByPlaceKey(landPlaces, item.placeKey);
-			stagesHard.Add(ParseStage(item, modTrackLandToId[landKey], modTrackPlaceToId[item.placeKey]));
+			// string landKey = GetLandByPlaceKey(landPlaces, item.placeKey);
+			stagesHard.Add(ParseStage(item, modTrackPlaceToId[item.placeKey]-13, modTrackPlaceToId[item.placeKey])); // modTrackLandToId[landKey]
 		}
 
 		GrandprixDef gpdef = new()
@@ -130,18 +129,5 @@ public class ModDataStructs
 		};
 
 		return stage;
-	}
-
-	public static string GetLandByPlaceKey(List<LandGroup> landPlaces, string placeKey)
-	{
-		try
-		{
-			return landPlaces.First(e => e.placeKeys.Contains(placeKey)).land;
-		}
-		catch (System.Exception)
-		{
-			Plugin.Log.LogWarning("No Land associated with Place " + placeKey);
-			return "Grass";
-		}
 	}
 }

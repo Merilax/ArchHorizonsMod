@@ -20,10 +20,13 @@ namespace ArchHorizonsMod;
 public class Plugin : BasePlugin
 {
 	internal static new ManualLogSource Log;
+	public static ConfigEntry<bool> logVerbose;
 	public static ConfigFile config;
 	public static UniverseLib.AssetBundle assets;
 	public override void Load()
 	{
+		logVerbose = Config.Bind("Debug", "logVerbose", false, "Log additional events for debugging purposes.");
+
 		Log = BepInEx.Logging.Logger.CreateLogSource("ArchHorizonsMod");
 		var harmony = Harmony.CreateAndPatchAll(typeof(Main));
 		harmony.PatchAll(typeof(MainPatch));
@@ -43,6 +46,9 @@ public class Plugin : BasePlugin
 		ModRegistry.Register(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION, RequirementScope.Everyone, VersionStrictness.Exact, () => BundleParser.loadedModRecords);
 	}
 	public static void LogInfo(object data) => Log.LogInfo(data);
+	public static void LogWarning(object data) => Log.LogWarning(data);
+	public static void LogError(object data) => Log.LogError(data);
+	public static void LogDebug(object data) { if (logVerbose.Value == true) Log.LogInfo(data); }
 }
 
 public class Main
@@ -66,7 +72,7 @@ public class Main
 		{
 			__runOriginal = false;
 			if (!BundleParser.GPIDtoGPDef.ContainsKey(index))
-				Plugin.Log.LogError($"Tried retrieving GPDef for GP UUID {index}, but couldn't find it.");
+				Plugin.LogError($"Tried retrieving GPDef for GP UUID {index}, but couldn't find it.");
 			else
 			{
 				string gpName = BundleParser.GPIDtoGPDef[index]._Name;
@@ -85,7 +91,7 @@ public class Main
 			if (BundleParser.GPIDtoGPDef.ContainsKey(index))
 				__result = BundleParser.GPIDtoGPDef[index];
 			else
-				Plugin.Log.LogError($"Tried retrieving GPDef for GP UUID {index}, but couldn't find it.");
+				Plugin.LogError($"Tried retrieving GPDef for GP UUID {index}, but couldn't find it.");
 		}
 	}
 	[HarmonyPrefix]
@@ -98,7 +104,7 @@ public class Main
 			if (BundleParser.GPIDtoGPDef.ContainsKey(index))
 				__result = BundleParser.GPIDtoGPDef[index]._Difficulty;
 			else
-				Plugin.Log.LogError($"Tried retrieving difficulty for GP UUID {index}, but couldn't find it.");
+				Plugin.LogError($"Tried retrieving difficulty for GP UUID {index}, but couldn't find it.");
 		}
 	}
 	[HarmonyPrefix]
@@ -112,7 +118,7 @@ public class Main
 
 				__result = IsHard ? BundleParser.GPIDtoGPDef[index]._Stages_Hard : BundleParser.GPIDtoGPDef[index]._Stages;
 			else
-				Plugin.Log.LogError($"Tried retrieving stages for GP UUID {index}, but couldn't find it.");
+				Plugin.LogError($"Tried retrieving stages for GP UUID {index}, but couldn't find it.");
 		}
 	}
 	[HarmonyPrefix]
@@ -125,7 +131,7 @@ public class Main
 			if (BundleParser.GPIDtoGPDef.ContainsKey(index))
 				__result = BundleParser.GPIDtoGPDef[index]._EnemyCodes;
 			else
-				Plugin.Log.LogError($"Tried retrieving enemy codes for GP UUID {index}, but couldn't find it.");
+				Plugin.LogError($"Tried retrieving enemy codes for GP UUID {index}, but couldn't find it.");
 		}
 	}
 	[HarmonyPrefix]
@@ -138,7 +144,7 @@ public class Main
 			if (BundleParser.GPIDtoGPDef.ContainsKey(index))
 				__result = IsHard ? BundleParser.GPIDtoGPDef[index]._EnemyLevels_Hard : BundleParser.GPIDtoGPDef[index]._EnemyLevels;
 			else
-				Plugin.Log.LogError($"Tried retrieving enemy levels for GP UUID {index}, but couldn't find it.");
+				Plugin.LogError($"Tried retrieving enemy levels for GP UUID {index}, but couldn't find it.");
 		}
 	}
 

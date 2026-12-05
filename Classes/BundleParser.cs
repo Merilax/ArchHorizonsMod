@@ -28,6 +28,7 @@ public class BundleParser
 	public static Dictionary<int, List<int>> BundleIDtoGPIDs = []; // Bundle ID : [GP IDs]
 	public static Dictionary<int, GrandprixDef> GPIDtoGPDef = []; //  GP ID : GP Def
 	public static Dictionary<int, ModDataStructs.CustomGPData> GPIDtoCustomGPData = []; //  GP ID : GP Def
+	public static Dictionary<ModDataStructs.PlaceDef, int> placeDefToBundleID = [];
 	private static Dictionary<string, SceneRef> sceneNameToPath = [];
 	public static Dictionary<string, int> modTrackPlaceIDs = new()
 	{
@@ -51,7 +52,7 @@ public class BundleParser
 		{"Moon_Battle", 17},
 		{"Labo", 18},
 		{"Sky_Racing02", 19}, // Buffer, unused.
-		{"Test", 20}, // Buffer, unused.	
+		{"Test", 20}, // Buffer, unused.
 	};
 	public static Dictionary<string, int> modTrackLandIDs = new()
 	{
@@ -64,7 +65,7 @@ public class BundleParser
 		{"Moon", 6},
 		{"Labo", 7},
 	};
-	public static Dictionary<string, int> circuitImageIDs = new()
+	public static Dictionary<string, int> trackImageIDs = new()
 	{
 		{"c01", 0},
 		{"c02", 1},
@@ -88,9 +89,13 @@ public class BundleParser
 		{"Unused_Test", 6},
 	};
 
+	private const int PLACE_ID_OFFSET = 9;
+	private const int TRACK_THUMB_ID_OFFSET = 20;
+	private const int FIELD_THUMB_ID_OFFSET = 23;
+	private const int D_CIRCUIT_IMAGE_ID_OFFSET = 19;
+
 	public static Dictionary<int, ModDataStructs.TranslationTable> GPDescriptionTranslations = [];
 	public static Dictionary<int, ModDataStructs.TranslationTable> PlaceNameTranslations = [];
-	public static Dictionary<int, ModDataStructs.TranslationTable> LandNameTranslations = [];
 
 	private static bool bundlesParsed = false;
 
@@ -108,7 +113,7 @@ public class BundleParser
 				Plugin.LogInfo("Pre parsing bundle: " + folder);
 				if (!File.Exists(Path.Combine(folder, "manifest.json")))
 				{
-					Plugin.Log.LogError("Could not find a manifest.json file in mod directory: " + folder);
+					Plugin.LogError("Could not find a manifest.json file in mod directory: " + folder);
 					continue;
 				}
 				string jsonStr = File.ReadAllText(Path.Combine(folder, "manifest.json"));
@@ -116,22 +121,22 @@ public class BundleParser
 
 				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_assets")))
 				{
-					Plugin.Log.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_assets"));
+					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_assets"));
 					continue;
 				}
 				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_scenes")))
 				{
-					Plugin.Log.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_scenes"));
+					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_scenes"));
 					continue;
 				}
 				if (modDef.bundleName == null || modDef.bundleName.Length <= 0)
 				{
-					Plugin.Log.LogError("Manifest error: bundleName is empty.");
+					Plugin.LogError("Manifest error: bundleName is empty.");
 					continue;
 				}
 				if (modDef.customGPs == null || modDef.customGPs.Count <= 0)
 				{
-					Plugin.Log.LogError("Manifest error: grandprixDefs is empty.");
+					Plugin.LogError("Manifest error: grandprixDefs is empty.");
 					continue;
 				}
 
@@ -139,8 +144,8 @@ public class BundleParser
 			}
 			catch (System.Exception ex)
 			{
-				Plugin.Log.LogError("Unexpected error while pre-parsing bundle:");
-				Plugin.Log.LogError(ex);
+				Plugin.LogError("Unexpected error while pre-parsing bundle:");
+				Plugin.LogError(ex);
 			}
 		}
 
@@ -161,7 +166,7 @@ public class BundleParser
 
 		string trackFolder = Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "AddonBundles");
 
-		int modIdCount = 10; // GP ID. Each bundle gets its own ID. Difficulty is then used to sort the GPs per-bundle.
+		int modDefId = 10; // GP ID. Each bundle gets its own ID. Difficulty is then used to sort the GPs per-bundle.
 		int GPID = 100;
 
 		foreach (var folder in System.IO.Directory.EnumerateDirectories(trackFolder))
@@ -169,7 +174,7 @@ public class BundleParser
 			Plugin.LogInfo("Parsing bundle: " + folder);
 			if (!loadedModRecords.Any((e) => e.Name.ToLower() == folder.Split('\\').Last().ToLower()))
 			{
-				Plugin.Log.LogWarning("Bundle failed preloading earlier, skipping.");
+				Plugin.LogWarning("Bundle failed preloading earlier, skipping.");
 				continue;
 			}
 			try
@@ -178,7 +183,7 @@ public class BundleParser
 
 				if (!File.Exists(Path.Combine(folder, "manifest.json")))
 				{
-					Plugin.Log.LogError("Could not find a manifest.json file in mod directory: " + folder);
+					Plugin.LogError("Could not find a manifest.json file in mod directory: " + folder);
 					continue;
 				}
 				string jsonStr = File.ReadAllText(Path.Combine(folder, "manifest.json"));
@@ -186,22 +191,22 @@ public class BundleParser
 
 				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_assets")))
 				{
-					Plugin.Log.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_assets"));
+					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_assets"));
 					continue;
 				}
 				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_scenes")))
 				{
-					Plugin.Log.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_scenes"));
+					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_scenes"));
 					continue;
 				}
 				if (modDef.bundleName == null || modDef.bundleName.Length <= 0)
 				{
-					Plugin.Log.LogError("Manifest error: bundleName is empty.");
+					Plugin.LogError("Manifest error: bundleName is empty.");
 					continue;
 				}
 				if (modDef.customGPs == null || modDef.customGPs.Count <= 0)
 				{
-					Plugin.Log.LogError("Manifest error: grandprixDefs is empty.");
+					Plugin.LogError("Manifest error: grandprixDefs is empty.");
 					continue;
 				}
 
@@ -237,105 +242,92 @@ public class BundleParser
 					circuitTracks = modDef.circuitTracks
 				};
 
-				// Register GP Land and Places with an unique ID each.
+				// Parse Place definitions.
+				Plugin.LogDebug("Parsing Place definitions...");
 
-				List<ModDataStructs.NameTranslation> landNameTranslations = [];
-				List<string> translatedLandNames = [];
-				foreach (var item in modDef.landNameTranslations)
+				foreach (var item in modDef.placeDefs)
 				{
-					var landNameTranslation = JsonSerializer.Deserialize<ModDataStructs.NameTranslation>(item, new JsonSerializerOptions() { IncludeFields = true });
-					landNameTranslations.Add(landNameTranslation);
-				}
+					var placeDef = JsonSerializer.Deserialize<ModDataStructs.PlaceDef>(item, new JsonSerializerOptions() { IncludeFields = true });
 
-				List<ModDataStructs.NameTranslation> placeNameTranslations = [];
-				List<string> translatedPlaceNames = [];
-				foreach (var item in modDef.placeNameTranslations)
-				{
-					var placeNameTranslation = JsonSerializer.Deserialize<ModDataStructs.NameTranslation>(item, new JsonSerializerOptions() { IncludeFields = true });
-					placeNameTranslations.Add(placeNameTranslation);
-				}
+					Plugin.LogDebug($"> {placeDef.placeKey}");
 
-				// Add circuit layout images
-
-				Dictionary<string, int> circuitTrackIndexes = [];
-				foreach (var item in modDef.circuitTracks)
-				{
-					RegisterAsset<Sprite>($"{modIdCount}_track_{item.name}", item.path, typeof(BundledAssetProvider), map, deps);
-					circuitTrackIndexes.Add(item.name, UI_SinglePlay.ins.CircuitSprites.Count + 1);
-					circuitImageIDs.Add(item.name, circuitImageIDs.Count);
-				}
-
-				// Prepare Lands
-
-				// Dictionary<string, int> circuitThumbIndexes = [];
-				foreach (var item in modDef.landGroups)
-				{
-					Plugin.Log.LogDebug(item);
-					var landGroup = JsonSerializer.Deserialize<ModDataStructs.LandGroup>(item, new JsonSerializerOptions() { IncludeFields = true });
-					parsedModDef.landGroups.Add(landGroup);
-					if (!modTrackLandIDs.ContainsKey(landGroup.land))
+					if (modTrackPlaceIDs.ContainsKey(placeDef.placeKey))
 					{
-						modTrackLandIDs.Add(landGroup.land, modTrackLandIDs.Count);
-
-						landNameTranslations.DoIf(
-							(e) => e.key == landGroup.land && !translatedLandNames.Contains(e.key),
-							(e) => LandNameTranslations.Add(modTrackLandIDs[landGroup.land], e.translatedName)
-						);
-
-						RegisterAsset<Sprite>($"{modIdCount}_thumb_{landGroup.imageKey}", modDef.circuitThumbs.Find(e => e.name == landGroup.imageKey).path, typeof(BundledAssetProvider), map, deps);
-						// circuitThumbIndexes.Add(landGroup.imageKey, MatchmakingUI.ins.fieldImages.Count);
-						fieldImageIDs.Add(landGroup.imageKey, fieldImageIDs.Count);
-
-						// var allImages = SinglePlayData.AllCircuitsImgData.ToList();
-						// allImages.Add(new() { offset = new(0, 0), rot = 0, scale = 1024 });
-						// SinglePlayData.AllCircuitsImgData = new(allImages.ToArray());
+						Plugin.LogWarning($"Duplicate key {placeDef.placeKey} was already registered, skipping.");
+						continue;
 					}
+
+					int stageId = modTrackPlaceIDs.Count + PLACE_ID_OFFSET;
+					Plugin.LogDebug($"> Assigned Place ID: {stageId}");
+					modTrackPlaceIDs.Add(placeDef.placeKey, stageId);
+
+					if (!fieldImageIDs.ContainsKey(placeDef.fieldThumb))
+					{
+						if (!modDef.circuitThumbs.Any(e => e.name == placeDef.fieldThumb))
+							Plugin.LogWarning($"Field thumbnail {placeDef.fieldThumb} was not found in the assets, default will be used.");
+						else
+						{
+							RegisterAsset<Sprite>($"{modDefId}_thumb_{placeDef.fieldThumb}", modDef.circuitThumbs.Find(e => e.name == placeDef.fieldThumb).path, typeof(BundledAssetProvider), map, deps);
+							fieldImageIDs.Add(placeDef.fieldThumb, stageId - 13);
+						}
+					}
+					int trackThumbId = 0;
+					if (!trackImageIDs.ContainsKey(placeDef.trackThumb))
+					{
+						if (!modDef.circuitTracks.Any(e => e.name == placeDef.trackThumb))
+							Plugin.LogWarning($"Track thumbnail {placeDef.trackThumb} was not found in the assets, default will be used.");
+						else
+						{
+							RegisterAsset<Sprite>($"{modDefId}_track_{placeDef.trackThumb}", modDef.circuitTracks.Find(e => e.name == placeDef.trackThumb).path, typeof(BundledAssetProvider), map, deps);
+							trackThumbId = stageId;
+							trackImageIDs.Add(placeDef.trackThumb, stageId);
+						}
+					}
+
+					string scenePath = $"Assets/{modDef.bundleName}/Maps/{placeDef.placeKey}/{placeDef.placeKey}.unity";
+					RegisterAsset<SceneInstance>(placeDef.placeKey, scenePath, typeof(BundledAssetProvider), mapScenes, sceneDeps);
+					RegisterAsset<SceneInstance>(scenePath, scenePath, typeof(BundledAssetProvider), mapScenes, sceneDeps);
+					AddressableSceneInjection.ScenePaths.Add(scenePath);
+
+					var scenePathRef = SceneRef.FromPath(scenePath);
+					sceneNameToPath.Add(placeDef.placeKey, scenePathRef);
+
+					// TODO Why does non-0 for circuitLayout cause the track to not load? // circuitLayout -> fieldImageToId[stage.CircuitThumbnail], OR fieldImageToId[stage.CircuitThumbnail] + 2??
+					AddCustomPlace(placeDef.placeKey, modTrackPlaceIDs[placeDef.placeKey], 0, trackThumbId, new(0, 0), 100);
+
+					placeDefToBundleID.Add(placeDef, modDefId);
+
+					// var allImages = SinglePlayData.AllCircuitsImgData.ToList();
+					// allImages.Add(new() { offset = new(0, 0), rot = 0, scale = 1024 });
+					// SinglePlayData.AllCircuitsImgData = new(allImages.ToArray());
 				}
 
-				BundleIDtoGPIDs.Add(modIdCount, []);
+				// Parse GP definitions.
+				Plugin.LogDebug($"Parsing GPs...");
+
+				BundleIDtoGPIDs.Add(modDefId, []);
 				foreach (var item in modDef.customGPs)
 				{
 					var gpdef = JsonSerializer.Deserialize<ModDataStructs.CustomGPData>(item, new JsonSerializerOptions() { IncludeFields = true });
+					Plugin.LogDebug($"Parsing GP Stages: {gpdef.GPName}");
 
 					ModDataStructs.ModdedMatchData[] stages = gpdef.stages.Concat(gpdef.stagesHard).ToArray();
 					foreach (var stage in stages)
 					{
-						if (!modTrackPlaceIDs.ContainsKey(stage.placeKey))
-						{
-							if (!circuitTrackIndexes.ContainsKey(stage.imageKey))
-							{
-								Plugin.Log.LogError($"GrandPrix definition {gpdef.GPName} contains an invalid thumbnail or track name.");
-								continue;
-							}
+						Plugin.LogDebug($"> Parsing {stage.placeKey}");
 
-							modTrackPlaceIDs.Add(stage.placeKey, modTrackPlaceIDs.Count);
-
-							// TODO Why does non-0 for circuitLayout cause the track to not load? // circuitLayout -> fieldImageToId[stage.CircuitThumbnail], OR fieldImageToId[stage.CircuitThumbnail] + 2??
-							AddCustomPlace(stage.placeKey, modTrackPlaceIDs[stage.placeKey], 0, circuitImageIDs[stage.imageKey], new(0, 0), 100);
-
-							string scenePath = $"Assets/{modDef.bundleName}/Maps/{stage.placeKey}/{stage.placeKey}.unity";
-							RegisterAsset<SceneInstance>(stage.placeKey, scenePath, typeof(BundledAssetProvider), mapScenes, sceneDeps);
-							RegisterAsset<SceneInstance>(scenePath, scenePath, typeof(BundledAssetProvider), mapScenes, sceneDeps);
-							AddressableSceneInjection.ScenePaths.Add(scenePath);
-
-							var scenePathRef = SceneRef.FromPath(scenePath);
-							// MatchManager.ins.networkScenes.Add(stage.placeKey, scenePathRef);
-							sceneNameToPath.Add(stage.placeKey, scenePathRef);
-
-							placeNameTranslations.DoIf(
-								(e) => e.key == stage.placeKey && !translatedPlaceNames.Contains(e.key),
-								(e) => PlaceNameTranslations.Add(modTrackPlaceIDs[stage.placeKey], e.translatedName)
-							);
-						}
+						int trackThumbId = 0;
+						if (trackImageIDs.ContainsKey(stage.imageKey)) trackThumbId = trackImageIDs[stage.imageKey];
 
 						if (stage.rules._Type == (GameVariable.MatchType)4 && !CustomMatchData.CustomFields_Battle.Any((e) => e._NameKey == modTrackPlaceIDs[stage.placeKey]))
 						{
+							Plugin.LogDebug($"> Registering new Battle Stage online.");
 							var customFieldData = CustomMatchData.CustomFields_Battle.ToList();
 							customFieldData.Add(new()
 							{
 								_NameKey = modTrackPlaceIDs[stage.placeKey], // ok (-1 is Labo "???")
-								_CircuitSpriteNumber = circuitImageIDs[stage.imageKey] + 1, // There's a missing circuitImage, so we inject it earlier.
-								_Land = (VenueData.Landscape)modTrackLandIDs[ModDataStructs.GetLandByPlaceKey(parsedModDef.landGroups, stage.placeKey)], // Same here. This way we don't need a -1 here, which would set the GP to the wrong Land.
+								_CircuitSpriteNumber = trackThumbId + 1, // There's a missing circuitImage, so we inject it earlier.
+								_Land = (VenueData.Landscape)modTrackPlaceIDs[stage.placeKey] - 13, //modTrackLandIDs[ModDataStructs.GetLandByPlaceKey(parsedModDef.landGroups, stage.placeKey)], // Same here. This way we don't need a -1 here, which would set the GP to the wrong Land.
 								_Place = (SinglePlayData.MatchPlace)modTrackPlaceIDs[stage.placeKey], // Again.
 								_Time = stage.time,
 								_Suffix = 0, // Adds a number to the map name (Plains 1, Plains 2...) // TODO, find a way to automate this.
@@ -345,12 +337,13 @@ public class BundleParser
 						// Must be duplicated to avoid pointer magic
 						if (stage.rules._Type != (GameVariable.MatchType)4 && !CustomMatchData.CustomFields_Racing.Any((e) => e._NameKey == modTrackPlaceIDs[stage.placeKey]))
 						{
+							Plugin.LogDebug($"> Registering new B/Racing Stage online.");
 							var customFieldData = CustomMatchData.CustomFields_Racing.ToList();
 							customFieldData.Add(new()
 							{
 								_NameKey = modTrackPlaceIDs[stage.placeKey],
-								_CircuitSpriteNumber = circuitImageIDs[stage.imageKey] + 1,
-								_Land = (VenueData.Landscape)modTrackLandIDs[ModDataStructs.GetLandByPlaceKey(parsedModDef.landGroups, stage.placeKey)],
+								_CircuitSpriteNumber = trackThumbId + 1,
+								_Land = (VenueData.Landscape)modTrackPlaceIDs[stage.placeKey] - 13, //modTrackLandIDs[ModDataStructs.GetLandByPlaceKey(parsedModDef.landGroups, stage.placeKey)],
 								_Place = (SinglePlayData.MatchPlace)modTrackPlaceIDs[stage.placeKey],
 								_Time = stage.time,
 								_Suffix = 0,
@@ -358,34 +351,45 @@ public class BundleParser
 							CustomMatchData.CustomFields_Racing = customFieldData.ToArray();
 						}
 					}
+
+					Plugin.LogDebug("Assigned GrandPrix ID: " + GPID);
 					gpdef.id = GPID;
 					GPDescriptionTranslations.Add(GPID + 1, gpdef.translatedDescription);
 
-					// List<GrandprixDef> gpDatas = MatchManager.ins._GrandprixData.grandprixDatas.ToList();
-					var grandprixDef = ModDataStructs.ParseGP(parsedModDef.landGroups, gpdef, modTrackLandIDs, modTrackPlaceIDs);
-					// gpDatas.Add(grandprixDef);
-					// MatchManager.ins._GrandprixData.grandprixDatas = new Il2CppReferenceArray<GrandprixDef>(gpDatas.ToArray());
-
-					// gpdef.GPDef = grandprixDef;
+					var grandprixDef = ModDataStructs.ParseGP(gpdef, modTrackPlaceIDs);
 
 					GPIDtoBundleName.Add(GPID, modDef.bundleName);
 					GPIDtoGPDef.Add(GPID, grandprixDef);
 					GPIDtoCustomGPData.Add(GPID, gpdef);
-					BundleIDtoGPIDs[modIdCount].Add(GPID);
+					BundleIDtoGPIDs[modDefId].Add(GPID);
 					GPID++;
 				}
 
-				BundleIDtoGPIDs[modIdCount].Sort();
+				BundleIDtoGPIDs[modDefId].Sort();
 
-				pendingLoadModDefs.Add(modIdCount, parsedModDef);
+				Plugin.LogDebug("Looking up Place translations...");
+
+				List<ModDataStructs.NameTranslation> tempPlaceTranslations = [];
+				List<string> translatedPlaces = [];
+				foreach (var item in modDef.placeNameTranslations)
+				{
+					var placeNameTranslation = JsonSerializer.Deserialize<ModDataStructs.NameTranslation>(item, new JsonSerializerOptions() { IncludeFields = true });
+					if (modTrackPlaceIDs.ContainsKey(placeNameTranslation.key))
+					{
+						PlaceNameTranslations.Add(modTrackPlaceIDs[placeNameTranslation.key], placeNameTranslation.translatedName);
+						Plugin.LogDebug("> " + placeNameTranslation.key);
+					}
+				}
+
+				pendingLoadModDefs.Add(modDefId, parsedModDef);
 				Addressables.AddResourceLocator(map.Cast<IResourceLocator>());
 				Addressables.AddResourceLocator(mapScenes.Cast<IResourceLocator>());
-				modIdCount++;
+				modDefId++;
 			}
 			catch (Exception ex)
 			{
-				Plugin.Log.LogError("Unexpected error while loading mod bundle: " + folder);
-				Plugin.Log.LogError(ex);
+				Plugin.LogError("Unexpected error while loading mod bundle: " + folder);
+				Plugin.LogError(ex);
 				continue;
 			}
 		}
@@ -413,56 +417,99 @@ public class BundleParser
 
 		// Load image assets.
 
-		var allSprites = MatchmakingUI.ins.fieldImages.ToList();
-		allSprites.Add(null);
-		MatchmakingUI.ins.fieldImages = new(allSprites.ToArray());
-		allSprites = MatchmakingUI.ins.circuitImages.ToList();
-		allSprites.Add(null);
-		MatchmakingUI.ins.circuitImages = new(allSprites.ToArray());
-		allSprites = UI_SinglePlay.ins.CircuitSprites.ToList();
-		allSprites.Add(null);
-		UI_SinglePlay.ins.CircuitSprites = new(allSprites.ToArray());
+		var fieldImages = MatchmakingUI.ins.fieldImages.ToList();
+		var circuitImages = MatchmakingUI.ins.circuitImages.ToList();
+		var circuitSprites = UI_SinglePlay.ins.CircuitSprites.ToList();
+		var d_circuitImages = SinglePlayData.AllCircuitsImgData.ToList();
 
-		int modIdCount = 10;
+		for (int i = 0; i < FIELD_THUMB_ID_OFFSET - 13 + 1; i++)
+		{
+			fieldImages.Add(null);
+		}
+		for (int i = 0; i < TRACK_THUMB_ID_OFFSET + 1; i++)
+		{
+			circuitImages.Add(null);
+			circuitSprites.Add(null);
+		}
+		for (int i = 0; i < D_CIRCUIT_IMAGE_ID_OFFSET + 1; i++)
+		{
+			d_circuitImages.Add(null);
+		}
+
+		int totalCustomPlaces = modTrackPlaceIDs.Count - 21;
+		for (int i = 0; i < totalCustomPlaces; i++)
+		{
+			fieldImages.Add(null);
+			circuitImages.Add(null);
+			circuitSprites.Add(null);
+			d_circuitImages.Add(null);
+		}
+
+		foreach (var item in placeDefToBundleID)
+		{
+			int modId = item.Value;
+			var placeDef = item.Key;
+
+			int placeId = modTrackPlaceIDs[placeDef.placeKey];
+
+			Plugin.LogDebug($"Injecting thumbnails for {placeDef.placeKey}, thumb ID: {placeId}");
+
+			Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_track_{placeDef.trackThumb}").WaitForCompletion();
+			if (!sprite)
+				Plugin.LogError($"Incorrect asset path for Track thumbnail \"{placeDef.trackThumb}\" in mod manifest.");
+			else
+			{
+				circuitImages[placeId] = sprite;
+				circuitSprites[placeId] = sprite;
+			}
+
+			sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_thumb_{placeDef.fieldThumb}").WaitForCompletion();
+			if (!sprite)
+				Plugin.LogError($"Incorrect asset path for Field thumbnail \"{placeDef.fieldThumb}\" in mod manifest.");
+			else
+				fieldImages[placeId - 14] = sprite;
+
+			// d_circuitImages[placeId] = new() { offset = new(-1120, -860), rot = 0, scale = 1300 }; // TODO Find out how to calculate the setup
+		}
+
 		foreach (var modDef in pendingLoadModDefs)
 		{
-			foreach (var item in modDef.Value.circuitThumbs)
-			{
-				// var allImages = SinglePlayData.AllCircuitsImgData.ToList();
-				// allImages.Add(new() { offset = new(0, 0), rot = 0, scale = 1024 });
-				// SinglePlayData.AllCircuitsImgData = new(allImages.ToArray());
+			int modIdDef = modDef.Key;
 
-				Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modIdCount}_thumb_{item.name}").WaitForCompletion();
-				if (!sprite)
-				{
-					Plugin.Log.LogError($"Incorrect asset path \"{item.name}\" in mod manifest: " + item.path);
-					continue;
-				}
-				allSprites = MatchmakingUI.ins.fieldImages.ToList();
-				allSprites.Add(sprite);
-				MatchmakingUI.ins.fieldImages = new(allSprites.ToArray());
-			}
+			// foreach (var item in modDef.Value.circuitThumbs)
+			// {
+			// 	// var allImages = SinglePlayData.AllCircuitsImgData.ToList();
+			// 	// allImages.Add(new() { offset = new(0, 0), rot = 0, scale = 1024 });
+			// 	// SinglePlayData.AllCircuitsImgData = new(allImages.ToArray());
 
-			foreach (var item in modDef.Value.circuitTracks)
-			{
-				Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modIdCount}_track_{item.name}").WaitForCompletion();
-				if (!sprite)
-				{
-					Plugin.Log.LogError($"Incorrect asset path \"{item.name}\" in mod manifest: " + item.path);
-					continue;
-				}
-				allSprites = UI_SinglePlay.ins.CircuitSprites.ToList();
-				allSprites.Add(sprite);
-				UI_SinglePlay.ins.CircuitSprites = new(allSprites.ToArray());
+			// 	Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modIdDef}_thumb_{item.name}").WaitForCompletion();
+			// 	if (!sprite)
+			// 	{
+			// 		Plugin.LogError($"Incorrect asset path for Field thumbnail \"{item.name}\" in mod manifest:\n" + item.path);
+			// 		continue;
+			// 	}
+			// 	fieldImages.Add(sprite);
+			// }
 
-				allSprites = MatchmakingUI.ins.circuitImages.ToList();
-				allSprites.Add(sprite);
-				MatchmakingUI.ins.circuitImages = new(allSprites.ToArray());
-			}
+			// foreach (var item in modDef.Value.circuitTracks)
+			// {
+			// 	Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modIdDef}_track_{item.name}").WaitForCompletion();
+			// 	if (!sprite)
+			// 	{
+			// 		Plugin.LogError($"Incorrect asset path for Track thumbnail \"{item.name}\" in mod manifest:\n" + item.path);
+			// 		continue;
+			// 	}
+			// 	circuitImages.Add(sprite);
+			// 	circuitSprites.Add(sprite);
+			// }
 
 			loadedModDefs.Add(modDef.Key, modDef.Value);
-			modIdCount++;
 		}
+
+		MatchmakingUI.ins.fieldImages = new(fieldImages.ToArray());
+		UI_SinglePlay.ins.CircuitSprites = new(circuitSprites.ToArray());
+		MatchmakingUI.ins.circuitImages = new(circuitImages.ToArray());
+		SinglePlayData.AllCircuitsImgData = new(d_circuitImages.ToArray());
 
 		return true;
 	}
@@ -473,13 +520,13 @@ public class BundleParser
 		if (!Directory.Exists(Path.Combine(Paths.PluginPath, "ArchHorizonsMod")))
 		{
 			try { Directory.CreateDirectory(Path.Combine(Paths.PluginPath, "ArchHorizonsMod")); }
-			catch (System.Exception ex) { Plugin.Log.LogError(ex); }
+			catch (System.Exception ex) { Plugin.LogError(ex); }
 			flag = false;
 		}
 		if (!Directory.Exists(Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "AddonBundles")))
 		{
 			try { Directory.CreateDirectory(Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "AddonBundles")); }
-			catch (System.Exception ex) { Plugin.Log.LogError(ex); }
+			catch (System.Exception ex) { Plugin.LogError(ex); }
 			flag = false;
 		}
 
@@ -546,7 +593,7 @@ public class BundleParser
 
 	public static void PopulateLocalization()
 	{
-		Plugin.LogInfo("Registering GP translations...");
+		Plugin.LogInfo("Registering translations...");
 		var strDB = LocalizationSettings.Instance.GetStringDatabase();
 		var tableChineseSimplified = strDB.GetTable("Single", LocalizationSettings.AvailableLocales.Locales[0]);
 		var tableChineseTraditional = strDB.GetTable("Single", LocalizationSettings.AvailableLocales.Locales[1]);
@@ -555,30 +602,20 @@ public class BundleParser
 
 		foreach (var desc in GPDescriptionTranslations)
 		{
-			Plugin.Log.LogDebug("Registering translations for GP " + desc.Key);
 			string id = "spd" + desc.Key;
+			Plugin.LogDebug("> GP desc. key: " + id);
 
-			tableChineseSimplified.AddEntry(id, desc.Value.English);
+			tableChineseSimplified.AddEntry(id, desc.Value.SimplifiedChinese);
 			tableChineseTraditional.AddEntry(id, desc.Value.TraditionalChinese);
 			tableEnglish.AddEntry(id, desc.Value.English);
 			tableJapanese.AddEntry(id, desc.Value.Japanese);
 		}
 		foreach (var place in PlaceNameTranslations)
 		{
-			Plugin.Log.LogDebug("Registering translations for Place " + place.Key);
 			string id = "spm" + place.Key;
+			Plugin.LogDebug("> Place key: " + id);
 
-			tableChineseSimplified.AddEntry(id, place.Value.English);
-			tableChineseTraditional.AddEntry(id, place.Value.TraditionalChinese);
-			tableEnglish.AddEntry(id, place.Value.English);
-			tableJapanese.AddEntry(id, place.Value.Japanese);
-		}
-		foreach (var place in LandNameTranslations)
-		{
-			Plugin.Log.LogDebug("Registering translations for Land " + place.Key);
-			string id = "spland" + place.Key;
-
-			tableChineseSimplified.AddEntry(id, place.Value.English);
+			tableChineseSimplified.AddEntry(id, place.Value.SimplifiedChinese);
 			tableChineseTraditional.AddEntry(id, place.Value.TraditionalChinese);
 			tableEnglish.AddEntry(id, place.Value.English);
 			tableJapanese.AddEntry(id, place.Value.Japanese);

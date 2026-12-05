@@ -123,8 +123,8 @@ public class UI
 	}
 
 	[HarmonyPostfix]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.ShowCreateSession))]
-	public static void MatchmakingUI_EnableScrollingFieldSelect(MatchmakingUI __instance)
+	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.InitCSDropdowns))]
+	public static void MatchmakingUI_InitCSDropdowns(MatchmakingUI __instance)
 	{
 		__instance.Create_FieldType.transform.GetChild(2).GetComponent<ScrollRect>().vertical = true;
 	}
@@ -135,9 +135,9 @@ public class UI
 	{
 		if (land > (VenueData.Landscape)7)
 		{
-			string str = LocalizationSettings.Instance.GetStringDatabase().GetTable("Single", LocalizationSettings.SelectedLocale).GetEntry("spland" + (int)land)?.Value;
+			string str = LocalizationSettings.Instance.GetStringDatabase().GetTable("Single", LocalizationSettings.SelectedLocale).GetEntry("spm" + ((int)land + 13))?.Value;
 			if (str != null) __result = str;
-			else Plugin.Log.LogWarning("Couldn't find a translation for Land ID " + (int)land);
+			else Plugin.LogWarning("Couldn't find a translation for Land ID " + ((int)land + 13));
 		}
 	}
 
@@ -153,7 +153,7 @@ public class UI
 				key = key.Insert(6, "H");
 
 			int rank = DataManager.ins.GetSinglePlayResult(key);
-			Plugin.Log.LogDebug(key + " " + rank);
+			// Plugin.LogDebug(key + " " + rank);
 			Image bg = GPDefButton.Value?.transform.GetChild(0).GetChild(0).GetComponent<Image>();
 			if (bg == null) continue;
 			switch (rank)
