@@ -123,10 +123,10 @@ public class UI
 	}
 
 	[HarmonyPostfix]
-	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.InitCSDropdowns))]
-	public static void MatchmakingUI_InitCSDropdowns(MatchmakingUI __instance)
+	[HarmonyPatch(typeof(MatchmakingUI), nameof(MatchmakingUI.InitCreateSession))]
+	public static void MatchmakingUI_InitCreateSession(MatchmakingUI __instance)
 	{
-		__instance.Create_FieldType.transform.GetChild(2).GetComponent<ScrollRect>().vertical = true;
+		__instance.Create_Field.transform.GetChild(2).GetComponent<ScrollRect>().vertical = true;
 	}
 
 	[HarmonyPostfix]
