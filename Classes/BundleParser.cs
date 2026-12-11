@@ -479,7 +479,7 @@ public class BundleParser
 			circuitImages.Add(null);
 			circuitSprites.Add(null);
 			d_circuitImages.Add(null);
-			// bgmDatas.Add(null);
+			bgmDatas.Add(null);
 		}
 
 		foreach (var item in placeDefToBundleID)
@@ -489,7 +489,7 @@ public class BundleParser
 
 			int placeId = modTrackPlaceIDs[placeDef.placeKey];
 
-			Plugin.LogDebug($"Injecting thumbnails for {placeDef.placeKey}, thumb ID: {placeId}");
+			Plugin.LogDebug($"Injecting assets for {placeDef.placeKey}, thumb ID: {placeId}");
 
 			if (placeDef.trackThumb.Length != 0)
 			{
