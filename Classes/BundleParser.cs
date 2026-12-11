@@ -88,11 +88,28 @@ public class BundleParser
 		{"Lands_Moon", 5},
 		{"Unused_Test", 6},
 	};
+	public static Dictionary<string, int> musicIDs = new()
+	{
+		{"GARAGE_A", 0},
+		{"GARAGE_B", 1},
+		{"RACE_A", 2},
+		{"RACE_B", 3},
+		{"BATTLE_A", 4},
+		{"BATTLE_B", 5},
+		{"BATTLERACE_A", 6},
+		{"BATTLERACE_B", 7},
+		{"Buffer1", 8},
+		{"Buffer2", 9},
+		{"MainTheme", 10},
+		{"Buffer3", 11},
+		{"JKR", 12},
+	};
 
 	private const int PLACE_ID_OFFSET = 9;
 	private const int TRACK_THUMB_ID_OFFSET = 20;
 	private const int FIELD_THUMB_ID_OFFSET = 23;
 	private const int D_CIRCUIT_IMAGE_ID_OFFSET = 19;
+	private const int MUSIC_ID_OFFSET = 17;
 
 	public static Dictionary<int, ModDataStructs.TranslationTable> GPDescriptionTranslations = [];
 	public static Dictionary<int, ModDataStructs.TranslationTable> PlaceNameTranslations = [];
@@ -271,6 +288,7 @@ public class BundleParser
 							fieldImageIDs.Add(placeDef.fieldThumb, stageId - 13);
 						}
 					}
+
 					int trackThumbId = 0;
 					if (!trackImageIDs.ContainsKey(placeDef.trackThumb))
 					{
@@ -281,6 +299,19 @@ public class BundleParser
 							RegisterAsset<Sprite>($"{modDefId}_track_{placeDef.trackThumb}", modDef.circuitTracks.Find(e => e.name == placeDef.trackThumb).path, typeof(BundledAssetProvider), map, deps);
 							trackThumbId = stageId;
 							trackImageIDs.Add(placeDef.trackThumb, stageId);
+						}
+					}
+					else
+						trackThumbId = trackImageIDs[placeDef.trackThumb];
+
+					if (!musicIDs.ContainsKey(placeDef.musicFile))
+					{
+						if (!modDef.musicFiles.Any(e => e.name == placeDef.musicFile))
+							Plugin.LogWarning($"Music file {placeDef.musicFile} was not found in the assets, vanilla will be used.");
+						else
+						{
+							RegisterAsset<AudioClip>($"{modDefId}_music_{placeDef.musicFile}", modDef.musicFiles.Find(e => e.name == placeDef.musicFile).path, typeof(BundledAssetProvider), map, deps);
+							musicIDs.Add(placeDef.musicFile, stageId);
 						}
 					}
 
@@ -314,7 +345,7 @@ public class BundleParser
 					ModDataStructs.ModdedMatchData[] stages = gpdef.stages.Concat(gpdef.stagesHard).ToArray();
 					foreach (var stage in stages)
 					{
-						Plugin.LogDebug($"> Parsing {stage.placeKey}");
+						Plugin.LogDebug($"> {stage.placeKey}");
 
 						int trackThumbId = 0;
 						if (trackImageIDs.ContainsKey(stage.imageKey)) trackThumbId = trackImageIDs[stage.imageKey];
@@ -415,12 +446,13 @@ public class BundleParser
 		foreach (var scene in sceneNameToPath)
 			MatchManager.ins.networkScenes.Add(scene.Key, scene.Value);
 
-		// Load image assets.
+		// Load assets.
 
 		var fieldImages = MatchmakingUI.ins.fieldImages.ToList();
 		var circuitImages = MatchmakingUI.ins.circuitImages.ToList();
 		var circuitSprites = UI_SinglePlay.ins.CircuitSprites.ToList();
 		var d_circuitImages = SinglePlayData.AllCircuitsImgData.ToList();
+		var bgmDatas = AuMa.ins.Data_BGM.ToList();
 
 		for (int i = 0; i < FIELD_THUMB_ID_OFFSET - 13 + 1; i++)
 		{
@@ -435,6 +467,10 @@ public class BundleParser
 		{
 			d_circuitImages.Add(null);
 		}
+		for (int i = 0; i < MUSIC_ID_OFFSET + 1; i++)
+		{
+			bgmDatas.Add(null);
+		}
 
 		int totalCustomPlaces = modTrackPlaceIDs.Count - 21;
 		for (int i = 0; i < totalCustomPlaces; i++)
@@ -443,6 +479,7 @@ public class BundleParser
 			circuitImages.Add(null);
 			circuitSprites.Add(null);
 			d_circuitImages.Add(null);
+			// bgmDatas.Add(null);
 		}
 
 		foreach (var item in placeDefToBundleID)
@@ -454,55 +491,41 @@ public class BundleParser
 
 			Plugin.LogDebug($"Injecting thumbnails for {placeDef.placeKey}, thumb ID: {placeId}");
 
-			Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_track_{placeDef.trackThumb}").WaitForCompletion();
-			if (!sprite)
-				Plugin.LogError($"Incorrect asset path for Track thumbnail \"{placeDef.trackThumb}\" in mod manifest.");
-			else
+			if (placeDef.trackThumb.Length != 0)
 			{
-				circuitImages[placeId] = sprite;
-				circuitSprites[placeId] = sprite;
+				Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_track_{placeDef.trackThumb}").WaitForCompletion();
+				if (!sprite)
+					Plugin.LogError($"Incorrect asset path for Track thumbnail \"{placeDef.trackThumb}\" in mod manifest.");
+				else
+				{
+					circuitImages[placeId] = sprite;
+					circuitSprites[placeId] = sprite;
+				}
 			}
 
-			sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_thumb_{placeDef.fieldThumb}").WaitForCompletion();
-			if (!sprite)
-				Plugin.LogError($"Incorrect asset path for Field thumbnail \"{placeDef.fieldThumb}\" in mod manifest.");
-			else
-				fieldImages[placeId - 14] = sprite;
+			if (placeDef.fieldThumb.Length != 0)
+			{
+				Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_thumb_{placeDef.fieldThumb}").WaitForCompletion();
+				if (!sprite)
+					Plugin.LogError($"Incorrect asset path for Field thumbnail \"{placeDef.fieldThumb}\" in mod manifest.");
+				else
+					fieldImages[placeId - 14] = sprite;
+			}
 
-			// d_circuitImages[placeId] = new() { offset = new(-1120, -860), rot = 0, scale = 1300 }; // TODO Find out how to calculate the setup
+			if (placeDef.musicFile.Length != 0)
+			{
+				AudioClip clip = Addressables.LoadAssetAsync<AudioClip>($"{modId}_music_{placeDef.musicFile}").WaitForCompletion();
+				if (!clip)
+					Plugin.LogError($"Incorrect asset path for Music file \"{placeDef.musicFile}\" in mod manifest.");
+				else
+					bgmDatas[placeId] = clip;
+			}
+			// offset = new(-1120, -860), rot = 0, scale = 1300
+			d_circuitImages[placeId] = new() { offset = new(10000, 10000), rot = 0, scale = 1300 }; // TODO Find out how to calculate the setup 
 		}
 
 		foreach (var modDef in pendingLoadModDefs)
 		{
-			int modIdDef = modDef.Key;
-
-			// foreach (var item in modDef.Value.circuitThumbs)
-			// {
-			// 	// var allImages = SinglePlayData.AllCircuitsImgData.ToList();
-			// 	// allImages.Add(new() { offset = new(0, 0), rot = 0, scale = 1024 });
-			// 	// SinglePlayData.AllCircuitsImgData = new(allImages.ToArray());
-
-			// 	Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modIdDef}_thumb_{item.name}").WaitForCompletion();
-			// 	if (!sprite)
-			// 	{
-			// 		Plugin.LogError($"Incorrect asset path for Field thumbnail \"{item.name}\" in mod manifest:\n" + item.path);
-			// 		continue;
-			// 	}
-			// 	fieldImages.Add(sprite);
-			// }
-
-			// foreach (var item in modDef.Value.circuitTracks)
-			// {
-			// 	Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modIdDef}_track_{item.name}").WaitForCompletion();
-			// 	if (!sprite)
-			// 	{
-			// 		Plugin.LogError($"Incorrect asset path for Track thumbnail \"{item.name}\" in mod manifest:\n" + item.path);
-			// 		continue;
-			// 	}
-			// 	circuitImages.Add(sprite);
-			// 	circuitSprites.Add(sprite);
-			// }
-
 			loadedModDefs.Add(modDef.Key, modDef.Value);
 		}
 
@@ -510,6 +533,7 @@ public class BundleParser
 		UI_SinglePlay.ins.CircuitSprites = new(circuitSprites.ToArray());
 		MatchmakingUI.ins.circuitImages = new(circuitImages.ToArray());
 		SinglePlayData.AllCircuitsImgData = new(d_circuitImages.ToArray());
+		AuMa.ins.Data_BGM = new(bgmDatas.ToArray());
 
 		return true;
 	}

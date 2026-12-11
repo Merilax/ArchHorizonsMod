@@ -32,6 +32,7 @@ public class Plugin : BasePlugin
 		harmony.PatchAll(typeof(MainPatch));
 		harmony.PatchAll(typeof(UI));
 		harmony.PatchAll(typeof(AddressableSceneInjection));
+		harmony.PatchAll(typeof(CircuitPatch));
 
 		string bundlePath = Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "archhorizons_ui");
 		if (!File.Exists(bundlePath))

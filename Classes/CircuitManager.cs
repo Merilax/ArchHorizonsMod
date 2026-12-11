@@ -8,6 +8,34 @@ namespace ArchHorizonsMod;
 public class CircuitPatch
 {
     [HarmonyPrefix]
+    [HarmonyPatch(typeof(AuMa), nameof(AuMa.PlayBGM), [typeof(AuMa.BGMType), typeof(bool)])]
+    public static void AuMa_PlayBGM(AuMa __instance, ref bool __runOriginal)
+    {
+        if (GameVariable.InMatch_State != GameVariable.MatchState.Standby)
+            return;
+        if (GameVariable.Match_CurrentMatchNumber > GameVariable.MatchDatas.Count)
+        {
+            Plugin.LogDebug("No MatchDatas loaded.");
+            return;
+        }
+        var curMatch = GameVariable.MatchDatas[GameVariable.Match_CurrentMatchNumber];
+        int placeId = (int)curMatch._Place;
+        if (placeId < 30)
+        {
+            Plugin.LogDebug("Vanilla Place: " + placeId);
+            return;
+        }
+
+        if (__instance.Data_BGM.Count < placeId) return;
+        if (__instance.Data_BGM[placeId] == null) return;
+
+        {
+            __runOriginal = false;
+            __instance.BGM_CrossFader(3, placeId, true);
+        }
+    }
+
+    [HarmonyPrefix]
     [HarmonyPatch(typeof(UI_Minimap), nameof(UI_Minimap.SetCircuitImage))]
     public static void UI_Minimap_SetCircuitImage(ref int n)
     {

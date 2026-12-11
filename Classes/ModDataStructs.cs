@@ -14,6 +14,7 @@ public class ModDataStructs
 		public List<string> customGPs = [];
 		public List<AssetPaths> circuitThumbs = [];
 		public List<AssetPaths> circuitTracks = [];
+		public List<AssetPaths> musicFiles = [];
 	}
 
 	public class ModDefinition
@@ -25,6 +26,7 @@ public class ModDataStructs
 		public List<PlaceDef> placeDefs = [];
 		public List<AssetPaths> circuitThumbs = [];
 		public List<AssetPaths> circuitTracks = [];
+		public List<AssetPaths> musicFiles = [];
 	}
 
 	public class CustomGPData
@@ -85,12 +87,12 @@ public class ModDataStructs
 		foreach (var item in gp.stages)
 		{
 			// string landKey = GetLandByPlaceKey(landPlaces, item.placeKey);
-			stages.Add(ParseStage(item, modTrackPlaceToId[item.placeKey]-13, modTrackPlaceToId[item.placeKey])); // modTrackLandToId[landKey]
+			stages.Add(ParseStage(item, modTrackPlaceToId[item.placeKey] - 13, modTrackPlaceToId[item.placeKey])); // modTrackLandToId[landKey]
 		}
 		foreach (var item in gp.stagesHard)
 		{
 			// string landKey = GetLandByPlaceKey(landPlaces, item.placeKey);
-			stagesHard.Add(ParseStage(item, modTrackPlaceToId[item.placeKey]-13, modTrackPlaceToId[item.placeKey])); // modTrackLandToId[landKey]
+			stagesHard.Add(ParseStage(item, modTrackPlaceToId[item.placeKey] - 13, modTrackPlaceToId[item.placeKey])); // modTrackLandToId[landKey]
 		}
 
 		GrandprixDef gpdef = new()
