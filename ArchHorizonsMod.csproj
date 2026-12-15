@@ -4,7 +4,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>ArchHorizonsMod</AssemblyName>
     <Product>Architect's Horizons Mod</Product>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <RestoreAdditionalProjectSources>
@@ -19,46 +19,46 @@
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" />
     <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" />
     <Reference Include="Assembly-CSharp">
-      <HintPath>..\lib\Public\Assembly-CSharp.dll</HintPath>
+      <HintPath>..\lib\Beta\Assembly-CSharp.dll</HintPath>
     </Reference>
     <Reference Include="Il2Cppmscorlib">
-      <HintPath>..\lib\Public\Il2Cppmscorlib.dll</HintPath>
+      <HintPath>..\lib\Beta\Il2Cppmscorlib.dll</HintPath>
     </Reference>
     <Reference Include="ArchEmperorLib">
       <HintPath>..\lib\ArchEmperorLib.dll</HintPath>
     </Reference>
     <Reference Include="DOTween">
-      <HintPath>..\lib\Public\DOTween.dll</HintPath>
+      <HintPath>..\lib\Beta\DOTween.dll</HintPath>
     </Reference>
     <Reference Include="DOTweenPro">
-      <HintPath>..\lib\Public\DOTweenPro.dll</HintPath>
+      <HintPath>..\lib\Beta\DOTweenPro.dll</HintPath>
     </Reference>
     <Reference Include="Fusion.Runtime">
-      <HintPath>..\lib\Public\Fusion.Runtime.dll</HintPath>
+      <HintPath>..\lib\Beta\Fusion.Runtime.dll</HintPath>
     </Reference>
     <Reference Include="Fusion.Unity">
-      <HintPath>..\lib\Public\Fusion.Unity.dll</HintPath>
+      <HintPath>..\lib\Beta\Fusion.Unity.dll</HintPath>
     </Reference>
     <Reference Include="Unity.Addressables">
-      <HintPath>..\lib\Public\Unity.Addressables.dll</HintPath>
+      <HintPath>..\lib\Beta\Unity.Addressables.dll</HintPath>
     </Reference>
     <Reference Include="Unity.Localization">
-      <HintPath>..\lib\Public\Unity.Localization.dll</HintPath>
+      <HintPath>..\lib\Beta\Unity.Localization.dll</HintPath>
     </Reference>
     <Reference Include="Unity.ResourceManager">
-      <HintPath>..\lib\Public\Unity.ResourceManager.dll</HintPath>
+      <HintPath>..\lib\Beta\Unity.ResourceManager.dll</HintPath>
     </Reference>
     <Reference Include="Unity.TextMeshProUGUI">
-      <HintPath>..\lib\Public\Unity.TextMeshPro.dll</HintPath>
+      <HintPath>..\lib\Beta\Unity.TextMeshPro.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.AudioModule">
-      <HintPath>..\lib\Public\UnityEngine.AudioModule.dll</HintPath>
+      <HintPath>..\lib\Beta\UnityEngine.AudioModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>..\lib\Public\UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>..\lib\Beta\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.UI">
-      <HintPath>..\lib\Public\UnityEngine.UI.dll</HintPath>
+      <HintPath>..\lib\Beta\UnityEngine.UI.dll</HintPath>
     </Reference>
     <Reference Include="UniverseLib">
       <HintPath>..\lib\UniverseLib.BIE.IL2CPP.Interop.dll</HintPath>
