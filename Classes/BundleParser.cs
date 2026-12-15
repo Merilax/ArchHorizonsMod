@@ -324,13 +324,9 @@ public class BundleParser
 					sceneNameToPath.Add(placeDef.placeKey, scenePathRef);
 
 					// TODO Why does non-0 for circuitLayout cause the track to not load? // circuitLayout -> fieldImageToId[stage.CircuitThumbnail], OR fieldImageToId[stage.CircuitThumbnail] + 2??
-					AddCustomPlace(placeDef.placeKey, modTrackPlaceIDs[placeDef.placeKey], 0, trackThumbId, new(0, 0), 100);
+					AddCustomPlace(placeDef.placeKey, modTrackPlaceIDs[placeDef.placeKey], 0, trackThumbId, placeDef.respawnCenter, placeDef.respawnRadius);
 
 					placeDefToBundleID.Add(placeDef, modDefId);
-
-					// var allImages = SinglePlayData.AllCircuitsImgData.ToList();
-					// allImages.Add(new() { offset = new(0, 0), rot = 0, scale = 1024 });
-					// SinglePlayData.AllCircuitsImgData = new(allImages.ToArray());
 				}
 
 				// Parse GP definitions.
@@ -493,35 +489,77 @@ public class BundleParser
 
 			if (placeDef.trackThumb.Length != 0)
 			{
-				Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_track_{placeDef.trackThumb}").WaitForCompletion();
-				if (!sprite)
-					Plugin.LogError($"Incorrect asset path for Track thumbnail \"{placeDef.trackThumb}\" in mod manifest.");
-				else
+				try
 				{
+					Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_track_{placeDef.trackThumb}").WaitForCompletion();
+					if (!sprite)
+						Plugin.LogError($"Incorrect asset path for Track thumbnail \"{placeDef.trackThumb}\" in mod manifest.");
+					else
+					{
+						circuitImages[placeId] = sprite;
+						circuitSprites[placeId] = sprite;
+					}
+				}
+				catch (System.Exception ex)
+				{
+					Plugin.LogError(ex);
+					Sprite sprite = new();
 					circuitImages[placeId] = sprite;
 					circuitSprites[placeId] = sprite;
 				}
 			}
+			else
+			{
+				Sprite sprite = new();
+				circuitImages[placeId] = sprite;
+				circuitSprites[placeId] = sprite;
+			}
 
 			if (placeDef.fieldThumb.Length != 0)
 			{
-				Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_thumb_{placeDef.fieldThumb}").WaitForCompletion();
-				if (!sprite)
-					Plugin.LogError($"Incorrect asset path for Field thumbnail \"{placeDef.fieldThumb}\" in mod manifest.");
-				else
+				try
+				{
+					Sprite sprite = Addressables.LoadAssetAsync<Sprite>($"{modId}_thumb_{placeDef.fieldThumb}").WaitForCompletion();
+					if (!sprite)
+						Plugin.LogError($"Incorrect asset path for Field thumbnail \"{placeDef.fieldThumb}\" in mod manifest.");
+					else
+						fieldImages[placeId - 14] = sprite;
+				}
+				catch (System.Exception ex)
+				{
+					Plugin.LogError(ex);
+					Sprite sprite = new();
 					fieldImages[placeId - 14] = sprite;
+				}
+			}
+			else
+			{
+				Sprite sprite = new();
+				fieldImages[placeId - 14] = sprite;
 			}
 
 			if (placeDef.musicFile.Length != 0)
 			{
-				AudioClip clip = Addressables.LoadAssetAsync<AudioClip>($"{modId}_music_{placeDef.musicFile}").WaitForCompletion();
-				if (!clip)
-					Plugin.LogError($"Incorrect asset path for Music file \"{placeDef.musicFile}\" in mod manifest.");
-				else
-					bgmDatas[placeId] = clip;
+				try
+				{
+					AudioClip clip = Addressables.LoadAssetAsync<AudioClip>($"{modId}_music_{placeDef.musicFile}").WaitForCompletion();
+					if (!clip)
+						Plugin.LogError($"Incorrect asset path for Music file \"{placeDef.musicFile}\" in mod manifest.");
+					else
+						bgmDatas[placeId] = clip;
+				}
+				catch (System.Exception ex)
+				{
+					Plugin.LogError(ex);
+				}
 			}
-			// offset = new(-1120, -860), rot = 0, scale = 1300
-			d_circuitImages[placeId] = new() { offset = new(10000, 10000), rot = 0, scale = 1300 }; // TODO Find out how to calculate the setup 
+
+			d_circuitImages[placeId] = new()
+			{
+				offset = placeDef.minimapPositionOffset,
+				rot = placeDef.minimapRotationOffset,
+				scale = placeDef.minimapScaleOffset
+			};
 		}
 
 		foreach (var modDef in pendingLoadModDefs)

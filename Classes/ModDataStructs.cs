@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace ArchHorizonsMod;
 
@@ -63,6 +64,11 @@ public class ModDataStructs
 		public string trackThumb;
 		public string fieldThumb;
 		public string musicFile;
+		public Vector2 respawnCenter = new(0, 0);
+		public float respawnRadius = 0;
+		public Vector2 minimapPositionOffset = new(0, 0);
+		public float minimapRotationOffset = 0;
+		public float minimapScaleOffset = 0;
 	}
 
 	public class AssetPaths
