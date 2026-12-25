@@ -101,22 +101,20 @@ public class ModDataStructs
 			stagesHard.Add(ParseStage(item, modTrackPlaceToId[item.placeKey] - 13, modTrackPlaceToId[item.placeKey])); // modTrackLandToId[landKey]
 		}
 
-		GrandprixDef gpdef = new()
-		{
-			name = $"ArchGP_{gp.GPName}",
-			_Name = gp.GPName,
-			_Difficulty = gp.difficulty,
-			_EnemyCodes = gp.enemyCodes,
-			_EnemyLevels = gp.enemyLevels,
-			_EnemyLevels_Hard = gp.enemyLevelsHard,
-			_ID = gp.id,
-			_PrizeMultiplier = 1,//gp._PrizeMultiplier,
-			_ForceMachineKey = gp.forceMachineKey,
-			// _ScoreAttackTargets = gp._ScoreAttackTargets,
-			_TutorialDialogType = GrandprixDef.TutorialDialogType.None,
-			_Stages = stages.ToArray(),
-			_Stages_Hard = stagesHard.ToArray(),
-		};
+		GrandprixDef gpdef = ScriptableObject.CreateInstance<GrandprixDef>();
+		gpdef.name = $"ArchGP_{gp.GPName}";
+		gpdef._Name = gp.GPName;
+		gpdef._Difficulty = gp.difficulty;
+		gpdef._EnemyCodes = gp.enemyCodes;
+		gpdef._EnemyLevels = gp.enemyLevels;
+		gpdef._EnemyLevels_Hard = gp.enemyLevelsHard;
+		gpdef._ID = gp.id;
+		gpdef._PrizeMultiplier = 1; // gp._PrizeMultiplier;
+			gpdef._ForceMachineKey = gp.forceMachineKey;
+		// gpdef._ScoreAttackTargets = gp._ScoreAttackTargets;
+		gpdef._TutorialDialogType = GrandprixDef.TutorialDialogType.None;
+		gpdef._Stages = stages.ToArray();
+		gpdef._Stages_Hard = stagesHard.ToArray();
 
 		return gpdef;
 	}
