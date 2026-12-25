@@ -23,6 +23,7 @@ public class BundleParser
 {
 	public static Dictionary<int, ModDataStructs.ModDefinition> pendingLoadModDefs = [];
 	public static Dictionary<int, ModDataStructs.ModDefinition> loadedModDefs = [];
+	public static List<BundleRecord> pendingLoadedModRecords = [];
 	public static List<BundleRecord> loadedModRecords = [];
 	public static Dictionary<int, string> GPIDtoBundleName = [];
 	public static Dictionary<int, List<int>> BundleIDtoGPIDs = []; // Bundle ID : [GP IDs]
@@ -115,37 +116,32 @@ public class BundleParser
 	public static Dictionary<int, ModDataStructs.TranslationTable> PlaceNameTranslations = [];
 
 	private static bool bundlesParsed = false;
+	public static List<string> allManifestPaths = [];
 
 	public static bool PreParseBundles()
 	{
 		if (bundlesParsed) return false;
 		CheckFolderIntegrity();
 
-		string trackFolder = Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "AddonBundles");
+		GatherManifests(Path.Combine(Paths.PluginPath, "ArchHorizonsMod")); // , "AddonBundles"
 
-		foreach (var folder in System.IO.Directory.EnumerateDirectories(trackFolder))
+		foreach (string manifestPath in allManifestPaths)
 		{
+			Plugin.LogInfo("Pre parsing bundle: " + manifestPath);
+
+			if (!File.Exists(manifestPath))
+			{
+				Plugin.LogError("Could not find a manifest.json file in path: " + manifestPath);
+				continue;
+			}
+
+			var folder = Path.GetDirectoryName(manifestPath);
+
 			try
 			{
-				Plugin.LogInfo("Pre parsing bundle: " + folder);
-				if (!File.Exists(Path.Combine(folder, "manifest.json")))
-				{
-					Plugin.LogError("Could not find a manifest.json file in mod directory: " + folder);
-					continue;
-				}
-				string jsonStr = File.ReadAllText(Path.Combine(folder, "manifest.json"));
+				string jsonStr = File.ReadAllText(manifestPath);
 				ModDataStructs.ImportedModDefinition modDef = JsonSerializer.Deserialize<ModDataStructs.ImportedModDefinition>(jsonStr, new JsonSerializerOptions() { IncludeFields = true });
 
-				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_assets")))
-				{
-					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_assets"));
-					continue;
-				}
-				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_scenes")))
-				{
-					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_scenes"));
-					continue;
-				}
 				if (modDef.bundleName == null || modDef.bundleName.Length <= 0)
 				{
 					Plugin.LogError("Manifest error: bundleName is empty.");
@@ -156,17 +152,27 @@ public class BundleParser
 					Plugin.LogError("Manifest error: grandprixDefs is empty.");
 					continue;
 				}
+				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_assets")))
+				{
+					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_assets"));
+					continue;
+				}
+				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_scenes")))
+				{
+					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_scenes"));
+					continue;
+				}
 
-				loadedModRecords.Add(new(modDef.bundleName, modDef.bundleVersion));
+				pendingLoadedModRecords.Add(new(modDef.bundleName, modDef.bundleVersion));
 			}
 			catch (System.Exception ex)
 			{
-				Plugin.LogError("Unexpected error while pre-parsing bundle:");
+				Plugin.LogError("Unexpected error while pre-parsing bundle: " + manifestPath);
 				Plugin.LogError(ex);
 			}
 		}
 
-		Plugin.LogInfo($"Detected {loadedModRecords.Count} circuit bundles.");
+		Plugin.LogInfo($"Detected {pendingLoadedModRecords.Count} circuit bundles.");
 
 		return true;
 	}
@@ -181,31 +187,45 @@ public class BundleParser
 
 		CheckFolderIntegrity();
 
-		string trackFolder = Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "AddonBundles");
+		string trackFolder = Path.Combine(Paths.PluginPath, "ArchHorizonsMod"); // , "AddonBundles"
 
 		int modDefId = 10; // GP ID. Each bundle gets its own ID. Difficulty is then used to sort the GPs per-bundle.
 		int GPID = 100;
 
-		foreach (var folder in System.IO.Directory.EnumerateDirectories(trackFolder))
+		foreach (var manifestPath in allManifestPaths)
 		{
-			Plugin.LogInfo("Parsing bundle: " + folder);
-			if (!loadedModRecords.Any((e) => e.Name.ToLower() == folder.Split('\\').Last().ToLower()))
+			Plugin.LogInfo("Parsing bundle: " + manifestPath);
+
+			if (!File.Exists(manifestPath))
 			{
-				Plugin.LogWarning("Bundle failed preloading earlier, skipping.");
+				Plugin.LogError("Could not find a manifest.json file in path: " + manifestPath);
 				continue;
 			}
+
+			var folder = Path.GetDirectoryName(manifestPath);
+
 			try
 			{
 				// Check integrity.
 
-				if (!File.Exists(Path.Combine(folder, "manifest.json")))
-				{
-					Plugin.LogError("Could not find a manifest.json file in mod directory: " + folder);
-					continue;
-				}
-				string jsonStr = File.ReadAllText(Path.Combine(folder, "manifest.json"));
+				string jsonStr = File.ReadAllText(manifestPath);
 				ModDataStructs.ImportedModDefinition modDef = JsonSerializer.Deserialize<ModDataStructs.ImportedModDefinition>(jsonStr, new JsonSerializerOptions() { IncludeFields = true });
 
+				if (modDef.bundleName == null || modDef.bundleName.Length <= 0)
+				{
+					Plugin.LogError("Manifest error: bundleName is empty.");
+					continue;
+				}
+				if (!pendingLoadedModRecords.Any((e) => e.Name == modDef.bundleName))
+				{
+					Plugin.LogWarning("Bundle failed preloading earlier, skipping.");
+					continue;
+				}
+				if (modDef.customGPs == null || modDef.customGPs.Count <= 0)
+				{
+					Plugin.LogError("Manifest error: grandprixDefs is empty.");
+					continue;
+				}
 				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_assets")))
 				{
 					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_assets"));
@@ -214,16 +234,6 @@ public class BundleParser
 				if (!File.Exists(Path.Combine(folder, modDef.bundleName + "_scenes")))
 				{
 					Plugin.LogError("Could not find mod bundle file at: " + Path.Combine(folder, modDef.bundleName + "_scenes"));
-					continue;
-				}
-				if (modDef.bundleName == null || modDef.bundleName.Length <= 0)
-				{
-					Plugin.LogError("Manifest error: bundleName is empty.");
-					continue;
-				}
-				if (modDef.customGPs == null || modDef.customGPs.Count <= 0)
-				{
-					Plugin.LogError("Manifest error: grandprixDefs is empty.");
 					continue;
 				}
 
@@ -409,6 +419,7 @@ public class BundleParser
 				}
 
 				pendingLoadModDefs.Add(modDefId, parsedModDef);
+				loadedModRecords.Add(new(modDef.bundleName, modDef.bundleVersion));
 				Addressables.AddResourceLocator(map.Cast<IResourceLocator>());
 				Addressables.AddResourceLocator(mapScenes.Cast<IResourceLocator>());
 				modDefId++;
@@ -593,6 +604,24 @@ public class BundleParser
 		}
 
 		return flag;
+	}
+
+	private static bool GatherManifests(string searchPath)
+	{
+		if (bundlesParsed) return false;
+		if (!Directory.Exists(searchPath)) return false;
+
+		if (File.Exists(System.IO.Path.Join(searchPath, "manifest.json")))
+			if (Directory.GetFiles(searchPath).Length >= 3)
+				allManifestPaths.Add(System.IO.Path.Join(searchPath, "manifest.json"));
+			else
+				Plugin.LogWarning($"There were not enough files found at bundle path: {searchPath}");
+
+		foreach (var folder in Directory.GetDirectories(searchPath))
+			if (GatherManifests(folder) == false)
+				return false;
+
+		return true;
 	}
 
 	private static void RegisterAsset<T>(string key, string path, Type provider, ResourceLocationMap map, Il2CppReferenceArray<IResourceLocation> deps = null)

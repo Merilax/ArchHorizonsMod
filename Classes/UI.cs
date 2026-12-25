@@ -103,7 +103,7 @@ public class UI
 
 				odd = !odd;
 
-				if (!GPDefButtons.ContainsKey("ArchGP_" + gpDef._Name)) GPDefButtons.Add("ArchGP_" + gpDef._Name, gpObj);
+				if (!GPDefButtons.ContainsKey($"ArchGP_{bundleIdDef.Value.bundleName}_{gpDef._Name}")) GPDefButtons.Add($"ArchGP_{bundleIdDef.Value.bundleName}_{gpDef._Name}", gpObj);
 			}
 		}
 
@@ -153,7 +153,7 @@ public class UI
 				key = key.Insert(6, "H");
 
 			int rank = DataManager.ins.GetSinglePlayResult(key);
-			// Plugin.LogDebug(key + " " + rank);
+			Plugin.LogDebug(key + " : " + rank);
 			Image bg = GPDefButton.Value?.transform.GetChild(0).GetChild(0).GetComponent<Image>();
 			if (bg == null) continue;
 			switch (rank)

@@ -78,7 +78,7 @@ public class Main
 			{
 				string gpName = BundleParser.GPIDtoGPDef[index]._Name;
 				string bundleName = BundleParser.GPIDtoBundleName[index];
-				__result = $"ArchGP_{bundleName}_{(GameVariable.IsHardMode ? "H" : "")}_{gpName}";
+				__result = $"ArchGP{(GameVariable.IsHardMode ? "H" : "")}_{bundleName}_{gpName}";
 			}
 		}
 	}
