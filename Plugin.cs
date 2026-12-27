@@ -44,8 +44,74 @@ public class Plugin : BasePlugin
 		}
 
 		BundleParser.PreParseBundles();
-		ModRegistry.Register(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION, RequirementScope.Everyone, VersionStrictness.Exact, () => BundleParser.loadedModRecords);
+		ModRegistry.Register(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION, RequirementScope.Everyone, VersionStrictness.Exact, () => BundleParser.loadedModRecords, SetLoadMod);
 	}
+
+	public static bool UnloadMod()
+	{
+		try
+		{
+			UI.UnloadUI();
+			BundleParser.UnloadMod();
+			ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.Unloaded);
+			return true;
+		}
+		catch (System.Exception ex)
+		{
+			ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.Error);
+			LogError(ex);
+		}
+		return false;
+	}
+	public static bool LoadMod()
+	{
+		try
+		{
+			BundleParser.PreParseBundles();
+			BundleParser.ParseBundles();
+			BundleParser.PopulateLocalization();
+			UI.MainStart();
+			ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.OK);
+			return true;
+		}
+		catch (System.Exception ex)
+		{
+			ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.Error);
+			LogError(ex);
+		}
+		return false;
+	}
+	public static bool ReloadMod()
+	{
+		try
+		{
+			UnloadMod();
+			LoadMod();
+			ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.OK);
+			return true;
+		}
+		catch (System.Exception ex)
+		{
+			ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.Error);
+			LogError(ex);
+		}
+		return false;
+	}
+	public static bool SetLoadMod(bool load)
+	{
+		try
+		{
+			if (load) return LoadMod();
+			else return UnloadMod();
+		}
+		catch (System.Exception ex)
+		{
+			ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.Error);
+			LogError(ex);
+		}
+		return false;
+	}
+
 	public static void LogInfo(object data) => Log.LogInfo(data);
 	public static void LogWarning(object data) => Log.LogWarning(data);
 	public static void LogError(object data) => Log.LogError(data);
@@ -148,7 +214,6 @@ public class Main
 				Plugin.LogError($"Tried retrieving enemy levels for GP UUID {index}, but couldn't find it.");
 		}
 	}
-
 }
 
 public class MainPatch
@@ -178,6 +243,8 @@ public class MainPatch
 
 			ModManager.SetCredits(MyPluginInfo.PLUGIN_GUID, MakeCredits());
 		}
+
+		ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.OK);
 		init = true;
 	}
 }

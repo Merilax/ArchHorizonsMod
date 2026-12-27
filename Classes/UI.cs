@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using BepInEx;
 using DG.Tweening;
 using HarmonyLib;
 using TMPro;
@@ -16,6 +18,7 @@ public class UI
 {
 	private static GameObject GPButtonContainer;
 	private static GameObject CustomGPContainer;
+	private static GameObject GPSwitchBtn;
 	private static GameObject GPButton;
 	private static Dictionary<string, GameObject> GPDefButtons = [];
 	public static bool viewingCustomGPs = false;
@@ -31,18 +34,29 @@ public class UI
 		GPButtonContainer = canvas.transform.Find("SinglePlay").Find("SelectArea").gameObject;
 		GPButton = GameObject.Instantiate(GPButtonContainer.transform.GetChild(0).gameObject);
 		Transform bottomNav = canvas.transform.Find("SinglePlay").Find("BG").Find("BottomBar");
-		GameObject customBtn = GameObject.Instantiate(bottomNav.GetChild(2).gameObject, bottomNav);
-		customBtn.transform.localPosition += new Vector3(300, 0, 0);
-		customBtn.GetComponentInChildren<TextMeshProUGUI>().text = "Custom GPs";
-		customBtn.GetComponent<Button>().onClick.m_PersistentCalls.Clear();
-		customBtn.GetComponent<Button>().onClick.AddListener((Action)(() =>
+		GPSwitchBtn = GameObject.Instantiate(bottomNav.GetChild(2).gameObject, bottomNav);
+		GPSwitchBtn.transform.localPosition += new Vector3(300, 0, 0);
+		GPSwitchBtn.GetComponentInChildren<TextMeshProUGUI>().text = "Custom GPs";
+		GPSwitchBtn.GetComponent<Button>().onClick.m_PersistentCalls.Clear();
+		GPSwitchBtn.GetComponent<Button>().onClick.AddListener((Action)(() =>
 		{
 			viewingCustomGPs = !viewingCustomGPs;
 			GPButtonContainer.active = !viewingCustomGPs;
 			CustomGPContainer.active = viewingCustomGPs;
-			if (viewingCustomGPs) customBtn.GetComponentInChildren<TextMeshProUGUI>().text = "Vanilla GPs";
-			else customBtn.GetComponentInChildren<TextMeshProUGUI>().text = "Custom GPs";
+			if (viewingCustomGPs) GPSwitchBtn.GetComponentInChildren<TextMeshProUGUI>().text = "Vanilla GPs";
+			else GPSwitchBtn.GetComponentInChildren<TextMeshProUGUI>().text = "Custom GPs";
 		}));
+		/*
+		var customBtn = GameObject.Instantiate(bottomNav.GetChild(2).gameObject, bottomNav);
+		customBtn.transform.localPosition += new Vector3(600, 0, 0);
+		customBtn.GetComponentInChildren<TextMeshProUGUI>().text = "Open mod folder";
+		customBtn.GetComponent<Button>().onClick.m_PersistentCalls.Clear();
+		customBtn.GetComponent<Button>().onClick.AddListener((Action)(() =>
+		{
+			Directory.CreateDirectory(Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "AddonBundles"));
+			Application.OpenURL("file:///" + Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "AddonBundles"));
+		}));
+		*/
 
 		SetupButtons();
 	}
@@ -108,6 +122,19 @@ public class UI
 		}
 
 		RefreshRanks();
+	}
+
+	public static void UnloadUI()
+	{
+		CustomGPContainer.active = false;
+		GPSwitchBtn.active = false;
+		CustomGPContainer = null;
+		GPSwitchBtn = null;
+		GPDefButtons.Clear();
+
+		GPButtonContainer.active = true;
+		viewingCustomGPs = false;
+		UI_SinglePlay.ins.Main_Single_LoadInfo(0, new(-1000, -1000));
 	}
 
 	private static void GPButtonPointerEnter(GameObject obj)
