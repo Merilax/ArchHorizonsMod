@@ -31,6 +31,7 @@ public class BundleParser
 	public static Dictionary<int, ModDataStructs.CustomGPData> GPIDtoCustomGPData = []; //  GP ID : GP Def
 	public static Dictionary<ModDataStructs.PlaceDef, int> placeDefToBundleID = [];
 	private static Dictionary<string, SceneRef> sceneNameToPath = [];
+	private static List<IResourceLocator> allResourceLocators = [];
 	public static Dictionary<string, int> modTrackPlaceIDs = new()
 	{
 		{"Grass_Day", 0},
@@ -185,6 +186,8 @@ public class BundleParser
 			return false;
 		}
 
+		allResourceLocators.Clear();
+
 		CheckFolderIntegrity();
 
 		string trackFolder = Path.Combine(Paths.PluginPath, "ArchHorizonsMod"); // , "AddonBundles"
@@ -239,14 +242,14 @@ public class BundleParser
 
 				// Register Addressables.
 
-				var map = new ResourceLocationMap($"{modDef.bundleName}ContentCatalogAssets", 300);
+				var mapAssets = new ResourceLocationMap($"{modDef.bundleName}ContentCatalogAssets", 300);
 				var bundleLoc = new ResourceLocationBase(
 					modDef.bundleName + "_assets",
 					Path.Combine(folder, modDef.bundleName + "_assets"),
 					typeof(AssetBundleProvider).FullName,
 					Il2CppType.From(typeof(IAssetBundleResource)));
 
-				map.Add(modDef.bundleName + "_assets", bundleLoc.Cast<IResourceLocation>());
+				mapAssets.Add(modDef.bundleName + "_assets", bundleLoc.Cast<IResourceLocation>());
 				var deps = new Il2CppReferenceArray<IResourceLocation>([bundleLoc.Cast<IResourceLocation>()]);
 
 				var mapScenes = new ResourceLocationMap($"{modDef.bundleName}ContentCatalogScenes", 100);
@@ -294,7 +297,7 @@ public class BundleParser
 							Plugin.LogWarning($"Field thumbnail {placeDef.fieldThumb} was not found in the assets, default will be used.");
 						else
 						{
-							RegisterAsset<Sprite>($"{modDefId}_thumb_{placeDef.fieldThumb}", modDef.circuitThumbs.Find(e => e.name == placeDef.fieldThumb).path, typeof(BundledAssetProvider), map, deps);
+							RegisterAsset<Sprite>($"{modDefId}_thumb_{placeDef.fieldThumb}", modDef.circuitThumbs.Find(e => e.name == placeDef.fieldThumb).path, typeof(BundledAssetProvider), mapAssets, deps);
 							fieldImageIDs.Add(placeDef.fieldThumb, stageId - 13);
 						}
 					}
@@ -306,7 +309,7 @@ public class BundleParser
 							Plugin.LogWarning($"Track thumbnail {placeDef.trackThumb} was not found in the assets, default will be used.");
 						else
 						{
-							RegisterAsset<Sprite>($"{modDefId}_track_{placeDef.trackThumb}", modDef.circuitTracks.Find(e => e.name == placeDef.trackThumb).path, typeof(BundledAssetProvider), map, deps);
+							RegisterAsset<Sprite>($"{modDefId}_track_{placeDef.trackThumb}", modDef.circuitTracks.Find(e => e.name == placeDef.trackThumb).path, typeof(BundledAssetProvider), mapAssets, deps);
 							trackThumbId = stageId;
 							trackImageIDs.Add(placeDef.trackThumb, stageId);
 						}
@@ -320,7 +323,7 @@ public class BundleParser
 							Plugin.LogWarning($"Music file {placeDef.musicFile} was not found in the assets, vanilla will be used.");
 						else
 						{
-							RegisterAsset<AudioClip>($"{modDefId}_music_{placeDef.musicFile}", modDef.musicFiles.Find(e => e.name == placeDef.musicFile).path, typeof(BundledAssetProvider), map, deps);
+							RegisterAsset<AudioClip>($"{modDefId}_music_{placeDef.musicFile}", modDef.musicFiles.Find(e => e.name == placeDef.musicFile).path, typeof(BundledAssetProvider), mapAssets, deps);
 							musicIDs.Add(placeDef.musicFile, stageId);
 						}
 					}
@@ -334,7 +337,7 @@ public class BundleParser
 					sceneNameToPath.Add(placeDef.placeKey, scenePathRef);
 
 					// TODO Why does non-0 for circuitLayout cause the track to not load? // circuitLayout -> fieldImageToId[stage.CircuitThumbnail], OR fieldImageToId[stage.CircuitThumbnail] + 2??
-					AddCustomPlace(placeDef.placeKey, modTrackPlaceIDs[placeDef.placeKey], 0, trackThumbId, placeDef.respawnCenter, placeDef.respawnRadius);
+					AddCustomPlace(SinglePlayData.AllMatchPlace, placeDef.placeKey, modTrackPlaceIDs[placeDef.placeKey], 0, trackThumbId, placeDef.respawnCenter, placeDef.respawnRadius);
 
 					placeDefToBundleID.Add(placeDef, modDefId);
 				}
@@ -420,8 +423,10 @@ public class BundleParser
 
 				pendingLoadModDefs.Add(modDefId, parsedModDef);
 				loadedModRecords.Add(new(modDef.bundleName, modDef.bundleVersion));
-				Addressables.AddResourceLocator(map.Cast<IResourceLocator>());
+				Addressables.AddResourceLocator(mapAssets.Cast<IResourceLocator>());
 				Addressables.AddResourceLocator(mapScenes.Cast<IResourceLocator>());
+				allResourceLocators.Add(mapAssets.Cast<IResourceLocator>());
+				allResourceLocators.Add(mapScenes.Cast<IResourceLocator>());
 				modDefId++;
 			}
 			catch (Exception ex)
@@ -636,7 +641,7 @@ public class BundleParser
 		map.Add(key, assetLoc.Cast<IResourceLocation>());
 	}
 
-	private static void AddCustomPlace(string sceneName, int trackNumber, int circuitLayout, int circuitImage, Vector2 respawnCenter, float respawnRadius)
+	private static void AddCustomPlace(object dictionary, string sceneName, int trackNumber, int circuitLayout, int circuitImage, Vector2 respawnCenter, float respawnRadius)
 	{
 		IntPtr klassPtr = Il2CppClassPointerStore<d_MatchPlace>.NativeClassPtr;
 		IntPtr rawObj = IL2CPP.il2cpp_object_new(klassPtr);
@@ -660,12 +665,18 @@ public class BundleParser
 			*(float*)(p + 164) = respawnRadius;
 		}
 
-		AddMatchPlaceRaw((SinglePlayData.MatchPlace)trackNumber, rawObj);
+		AddMatchPlaceRaw(dictionary, (SinglePlayData.MatchPlace)trackNumber, rawObj);
+	}
+	private static void AddCustomPlace(object dictionary, int trackNumber, d_MatchPlace sceneRef)
+	{
+		var ptr = IL2CPP.Il2CppObjectBaseToPtr((Il2CppObjectBase)(object)sceneRef);
+
+		AddMatchPlaceRaw(dictionary, (SinglePlayData.MatchPlace)trackNumber, ptr);
 	}
 
-	private static unsafe void AddMatchPlaceRaw(SinglePlayData.MatchPlace key, IntPtr valueRawObj)
+	private static unsafe void AddMatchPlaceRaw(object dictionary, SinglePlayData.MatchPlace key, IntPtr valueRawObj)
 	{
-		IntPtr dictNative = ((Il2CppObjectBase)(object)SinglePlayData.AllMatchPlace).Pointer;
+		IntPtr dictNative = ((Il2CppObjectBase)dictionary).Pointer;
 		IntPtr dictKlass = IL2CPP.il2cpp_object_get_class(dictNative);
 		IntPtr addMethod = IL2CPP.il2cpp_class_get_method_from_name(dictKlass, "Add", 2);
 
@@ -711,6 +722,111 @@ public class BundleParser
 			tableEnglish.AddEntry(id, place.Value.English);
 			tableJapanese.AddEntry(id, place.Value.Japanese);
 		}
+	}
+	public static void ClearLocalization()
+	{
+		var strDB = LocalizationSettings.Instance.GetStringDatabase();
+		var tableChineseSimplified = strDB.GetTable("Single", LocalizationSettings.AvailableLocales.Locales[0]);
+		var tableChineseTraditional = strDB.GetTable("Single", LocalizationSettings.AvailableLocales.Locales[1]);
+		var tableEnglish = strDB.GetTable("Single", LocalizationSettings.AvailableLocales.Locales[2]);
+		var tableJapanese = strDB.GetTable("Single", LocalizationSettings.AvailableLocales.Locales[3]);
+
+		foreach (var desc in GPDescriptionTranslations)
+		{
+			string id = "spd" + desc.Key;
+			tableChineseSimplified.RemoveEntry(id);
+			tableChineseTraditional.RemoveEntry(id);
+			tableEnglish.RemoveEntry(id);
+			tableJapanese.RemoveEntry(id);
+		}
+		foreach (var place in PlaceNameTranslations)
+		{
+			string id = "spm" + place.Key;
+			tableChineseSimplified.RemoveEntry(id);
+			tableChineseTraditional.RemoveEntry(id);
+			tableEnglish.RemoveEntry(id);
+			tableJapanese.RemoveEntry(id);
+		}
+	}
+
+	public static void UnloadMod()
+	{
+		ClearLocalization();
+
+		MatchmakingUI.ins.fieldImages = MatchmakingUI.ins.fieldImages.ToList().GetRange(0, 6).ToArray();
+		MatchmakingUI.ins.circuitImages = MatchmakingUI.ins.circuitImages.ToList().GetRange(0, 9).ToArray();
+		UI_SinglePlay.ins.CircuitSprites = UI_SinglePlay.ins.CircuitSprites.ToList().GetRange(0, 9).ToArray();
+		SinglePlayData.AllCircuitsImgData = SinglePlayData.AllCircuitsImgData.ToList().GetRange(0, 11).ToArray();
+		AuMa.ins.Data_BGM = AuMa.ins.Data_BGM.ToList().GetRange(0, 15).ToArray();
+
+		MatchManager.ins._GrandprixData.grandprixDatas = MatchManager.ins._GrandprixData.grandprixDatas.ToList().GetRange(0, 52).ToArray();
+		CustomMatchData.CustomFields_Battle = CustomMatchData.CustomFields_Battle.ToList().GetRange(0, 8).ToArray();
+		CustomMatchData.CustomFields_Racing = CustomMatchData.CustomFields_Racing.ToList().GetRange(0, 11).ToArray();
+
+		Il2CppSystem.Collections.Generic.Dictionary<SinglePlayData.MatchPlace, d_MatchPlace> newPlaces = new(19);
+		foreach (var place in SinglePlayData.AllMatchPlace)
+			if ((int)place.Key <= 19)
+				AddCustomPlace(newPlaces, (int)place.Key, place.Value);
+		SinglePlayData.AllMatchPlace = newPlaces;
+
+		string[] vanillaScenes = ["Grass_01", "Grass_02", "Canyon_01", "Cyber_01", "Sky_01", "Sea_01", "Cyber_02", "Canyon_02", "Sea_02", "Moon_01", "Labo"];
+		Il2CppSystem.Collections.Generic.Dictionary<string, SceneRef> newScenes = new(11);
+		foreach (var scene in MatchManager.ins.networkScenes)
+			if (vanillaScenes.Contains(scene.Key))
+				newScenes.Add(scene.Key, scene.Value);
+
+		MatchManager.ins.networkScenes = newScenes;
+
+		foreach (var ilocator in allResourceLocators) Addressables.RemoveResourceLocator(ilocator);
+
+		pendingLoadModDefs.Clear();
+		loadedModDefs.Clear();
+		pendingLoadedModRecords.Clear();
+		loadedModRecords.Clear();
+		GPIDtoBundleName.Clear();
+		BundleIDtoGPIDs.Clear();
+		GPIDtoGPDef.Clear();
+		GPIDtoCustomGPData.Clear();
+		placeDefToBundleID.Clear();
+		sceneNameToPath.Clear();
+		GPDescriptionTranslations.Clear();
+		PlaceNameTranslations.Clear();
+		allManifestPaths.Clear();
+
+		Dictionary<string, int> temp = [];
+		int i = 0;
+		foreach (var item in modTrackPlaceIDs)
+		{
+			if (i >= 21) { modTrackPlaceIDs = new(temp); temp.Clear(); i = 0; break; }
+			temp.Add(item.Key, item.Value);
+			i++;
+		}
+		foreach (var item in modTrackLandIDs)
+		{
+			if (i >= 8) { modTrackLandIDs = new(temp); temp.Clear(); i = 0; break; }
+			temp.Add(item.Key, item.Value);
+			i++;
+		}
+		foreach (var item in fieldImageIDs)
+		{
+			if (i >= 7) { fieldImageIDs = new(temp); temp.Clear(); i = 0; break; }
+			temp.Add(item.Key, item.Value);
+			i++;
+		}
+		foreach (var item in trackImageIDs)
+		{
+			if (i >= 10) { trackImageIDs = new(temp); temp.Clear(); i = 0; break; }
+			temp.Add(item.Key, item.Value);
+			i++;
+		}
+		foreach (var item in musicIDs)
+		{
+			if (i >= 13) { musicIDs = new(temp); temp.Clear(); i = 0; break; }
+			temp.Add(item.Key, item.Value);
+			i++;
+		}
+
+		bundlesParsed = false;
 	}
 }
 
