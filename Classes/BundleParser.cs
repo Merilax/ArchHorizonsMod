@@ -320,7 +320,7 @@ public class BundleParser
 					if (!musicIDs.ContainsKey(placeDef.musicFile))
 					{
 						if (!modDef.musicFiles.Any(e => e.name == placeDef.musicFile))
-							Plugin.LogWarning($"Music file {placeDef.musicFile} was not found in the assets, vanilla will be used.");
+							Plugin.LogDebug($"Music file {placeDef.musicFile} was not found in the assets, vanilla will be used.");
 						else
 						{
 							RegisterAsset<AudioClip>($"{modDefId}_music_{placeDef.musicFile}", modDef.musicFiles.Find(e => e.name == placeDef.musicFile).path, typeof(BundledAssetProvider), mapAssets, deps);
