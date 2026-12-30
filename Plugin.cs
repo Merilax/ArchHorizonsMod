@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Collections.Generic;
+using System.IO;
 using ArchEmperorLib;
 using BepInEx;
 using BepInEx.Configuration;
@@ -20,12 +21,13 @@ namespace ArchHorizonsMod;
 public class Plugin : BasePlugin
 {
 	internal static new ManualLogSource Log;
-	public static ConfigEntry<bool> logVerbose;
+	public static ConfigEntry<ModSettingsManager.ToggleEnum> debugMode;
+	public static CycleConfigEntry<ModSettingsManager.ToggleEnum> confDebugMode;
 	public static ConfigFile config;
 	public static UniverseLib.AssetBundle assets;
 	public override void Load()
 	{
-		logVerbose = Config.Bind("Debug", "logVerbose", false, "Log additional events for debugging purposes.");
+		debugMode = Config.Bind("Debug", "debugMode", ModSettingsManager.ToggleEnum.off, "Log additional events for debugging purposes.");
 
 		Log = BepInEx.Logging.Logger.CreateLogSource("ArchHorizonsMod");
 		var harmony = Harmony.CreateAndPatchAll(typeof(Main));
@@ -44,7 +46,18 @@ public class Plugin : BasePlugin
 		}
 
 		BundleParser.PreParseBundles();
-		ModRegistry.Register(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION, RequirementScope.Everyone, VersionStrictness.Exact, () => BundleParser.loadedModRecords, SetLoadMod);
+		ModRecord record = new()
+		{
+			Id = MyPluginInfo.PLUGIN_GUID,
+			Name = MyPluginInfo.PLUGIN_NAME,
+			Version = MyPluginInfo.PLUGIN_VERSION,
+			Scope = RequirementScope.Everyone,
+			Strictness = VersionStrictness.Exact,
+			BundleRetriever = static () => BundleParser.loadedModRecords,
+			BundleFolder = Path.Combine(Paths.PluginPath, "ArchHorizonsMod", "AddonBundles"),
+			PluginLoader = SetLoadMod
+		};
+		ModRegistry.Register(record);
 	}
 
 	public static bool UnloadMod()
@@ -115,7 +128,7 @@ public class Plugin : BasePlugin
 	public static void LogInfo(object data) => Log.LogInfo(data);
 	public static void LogWarning(object data) => Log.LogWarning(data);
 	public static void LogError(object data) => Log.LogError(data);
-	public static void LogDebug(object data) { if (logVerbose.Value == true) Log.LogInfo(data); }
+	public static void LogDebug(object data) { if (debugMode.Value == ModSettingsManager.ToggleEnum.on) Log.LogInfo(data); }
 }
 
 public class Main
@@ -238,13 +251,34 @@ public class MainPatch
 		BundleParser.ParseBundles();
 		if (!init)
 		{
+			Plugin.confDebugMode = new(ArchEmperorLib.MyPluginInfo.PLUGIN_GUID, Plugin.debugMode, ModSettingsManager.ConfigEnums.toggleEnums);
+
 			BundleParser.PopulateLocalization();
 			LocalizationSettings.add_SelectedLocaleChanged((Il2CppSystem.Action<UnityEngine.Localization.Locale>)((locale) => BundleParser.PopulateLocalization()));
+			Localization.AddTranslation(MyPluginInfo.PLUGIN_GUID, new() { { Localization.Locales.DEFAULT, Locale.englishDict } });
 
 			ModManager.SetCredits(MyPluginInfo.PLUGIN_GUID, MakeCredits());
+
+			SettingBlock settingBlock = new();
+			settingBlock.AddSetting(Locale.Items.DEBUG_MODE, Plugin.confDebugMode);
+			ModManager.SetSettings(MyPluginInfo.PLUGIN_GUID, settingBlock);
+
+			ModManager.OnModSettignsApply += static (guid) => { if (MyPluginInfo.PLUGIN_GUID == guid) Plugin.confDebugMode.Confirm(); };
+			ModManager.OnModSettignsCancel += static (guid) => { if (MyPluginInfo.PLUGIN_GUID == guid) Plugin.confDebugMode.Cancel(); };
+			ModManager.OnModSettignsRefresh += static (guid) => { if (MyPluginInfo.PLUGIN_GUID == guid) Plugin.confDebugMode.Cancel(); };
 		}
 
 		ModManager.SetModStatus(MyPluginInfo.PLUGIN_GUID, ModManager.ModStatusEnum.OK);
 		init = true;
 	}
+}
+
+public class Locale()
+{
+	public static class Items
+	{
+		public const string DEBUG_MODE = "DEBUG_MODE";
+	}
+	public readonly static Dictionary<string, string> englishDict = new()
+	{ {Items.DEBUG_MODE, "Debug mode"} };
 }
